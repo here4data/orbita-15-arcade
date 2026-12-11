@@ -992,12 +992,12 @@ add('Bajo el Viaducto','Pelea al borde','← → mover · A golpe alto · B bajo
   if(!guard&&p.cd<=0){
     p.x=clamp(p.x+k.x*126*dt,-10,490);
     if((k.hit('a')||k.hit('b'))){const low=k.hit('b');
-      p.pose=low?'low':'high';p.poseTime=.19;p.cd=low?.31:.24;
+      p.pose=low?'low':'high';p.reach=low?48:42;p.poseTime=.19;p.cd=low?.31:.24;
       if(gap<(low?61:54)){
         const blocked=rivalGuard===(low?'low':'high');
         if(!blocked){const bonus=p.counterUntil>s.t?20:0;
           if(bonus){p.x+=p.face*9;p.counterUntil=0;fx('clear');}
-          e.x+=p.face*((low?43:36)+bonus);e.wind=0;e.cd=.34;}
+          e.recoil=p.face*((low?43:36)+bonus);e.recoilAt=s.t;e.x+=e.recoil;e.wind=0;e.cd=.34;}
         sparks(s,p.x+p.face*41,p.y-(low?13:30),blocked?'#83efd7':'#f1c183',blocked?5:10);
         fx(blocked?'beep':'hit');
       }else fx('shot');
@@ -1007,7 +1007,7 @@ add('Bajo el Viaducto','Pelea al borde','← → mover · A golpe alto · B bajo
     e.wind-=dt;
     if(e.wind<=0){e.pose=e.style;e.poseTime=.2;e.cd=.66-s.level*.08;
       if(gap<(e.style==='low'?64:55)){
-        const blocked=guard===e.style;if(blocked&&s.t-p.guardAt<.32){p.counterUntil=s.t+.48;p.cd=0;}p.x+=e.face*(blocked?8:53);fx(blocked?'beep':'hit');
+        const blocked=guard===e.style;if(blocked&&s.t-p.guardAt<.32){p.counterUntil=s.t+.48;p.cd=0;}p.recoil=e.face*(blocked?8:53);p.recoilAt=s.t;p.x+=p.recoil;fx(blocked?'beep':'hit');
         sparks(s,e.x+e.face*35,p.y-(e.style==='low'?13:30),blocked?'#83efd7':'#f1c183',blocked?5:10);
       }}
   }else{
@@ -1053,10 +1053,11 @@ add('Bajo el Viaducto','Pelea al borde','← → mover · A golpe alto · B bajo
   for(let q=12;q<430;q+=56)box(q,320,30,3,'#cdb58d');
   for(const x of [47,429]){box(x,282,5,15,'#f19375');for(let i=0;i<3;i++)box(x-9+i*7,306,4,8,'#f6b283');}
   for(const x of [0,433]){box(x,284,47,12,'#272b40');box(x,296,47,6,'#5a5060');}
-  fighterPose(s.p,teal,s.t*7);
+  const recoilX=a=>a.x-(a.recoil||0)*clamp(1-(s.t-(a.recoilAt||0))/.14,0,1);
+  fighterPose({...s.p,x:recoilX(s.p)},teal,s.t*7);
   if(s.p.counterUntil>s.t)word('¡CONTRA!',s.p.x,193,'#b3ffd2',12,'center');
   const e=s.e,shownGuard=e.wind<=0&&e.poseTime<=0&&e.guardTime>0;
-  fighterPose(shownGuard?{...e,poseTime:.08}:e,s.level===2?violet:pink,s.t*7,'boxer');
+  fighterPose({...e,x:recoilX(e),poseTime:shownGuard?.08:e.poseTime},s.level===2?violet:pink,s.t*7,'boxer');
   if(e.wind>0){
     const y=e.y-(e.style==='low'?23:48);
     line(e.x-e.face*9,y,e.x-e.face*19,y+(e.style==='low'?-7:5),'#ffca86',5);
